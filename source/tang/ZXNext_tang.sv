@@ -59,11 +59,6 @@ module ZXNext_tang
     // input         UART_RX,
     // output        UART_TX,
 
-output i2s_en,
-output i2s_sdata,
-output i2s_lrck,
-output i2s_bclk,
-
     // output              lcd_dclk,	
     // output              lcd_hs,    //lcd horizontal synchronization
     // output              lcd_vs,    //lcd vertical synchronization        
@@ -588,27 +583,6 @@ fpga_companion fpga_companion_inst
 
     // ws2812_color =>  ws2812_color
 );
-
-pcm_to_i2s pcm_to_i2s (
-    .clk(clk_sys),        // 28 MHz
-    .reset_n(~next_reset),
-
-    // PCM input from ZX Next top (12-bit unsigned, clamped)
-    .pcm_l(aud_l),
-    .pcm_r(aud_r),
-
-    // Volume: 0=full, 1=-6dB, 2=-12dB, ... 6=-36dB, 7=mute
-    .volume(2'd3),
-
-    // I2S output
-    .i2s_mclk(),   // master clock to DAC (14 MHz)
-    .i2s_bclk(i2s_bclk),
-    .i2s_lrck(i2s_lrck),   // 0=left, 1=right
-    .i2s_sdata(i2s_sdata)
-);
-
-assign i2s_en = ~next_reset;
-
 
 // scandoubler scandoubler (
 //     .clk_sys  (clk_sys),        // CLK_28

@@ -26,15 +26,16 @@ create_generated_clock -name clk_28 -source [get_pins {pll_inst/rpll_inst/CLKOUT
 
 create_clock -name clk_hdmi_5x -period 7.111 [get_pins {hdmi_rpll/hdmi_pll/CLKOUT}]
 create_clock -name clk_hdmi_pixel -period 35.556 [get_pins {hdmi_rpll/clkdiv_pixel/CLKOUT}]
-create_clock -name spi_sck -period 37.037 [get_pins {fpga_companion_inst/mcu/n4_s1/F}]
+create_clock -name shield_spi_sck -period 37.037 [get_ports {m0s[3]}]
+create_clock -name onboard_spi_sck -period 37.037 [get_ports {spi_sclk}]
 
 #----------------------------------------------------------------------------
 # 2. Asynchronous clock groups
 # clk_28 and clk_140 are intentionally NOT asynchronous.
 #----------------------------------------------------------------------------
-set_clock_groups -asynchronous -group [get_clocks {clk_28 clk_140}] -group [get_clocks {spi_sck}]
+set_clock_groups -asynchronous -group [get_clocks {clk_28 clk_140}] -group [get_clocks {shield_spi_sck onboard_spi_sck}]
 set_clock_groups -asynchronous -group [get_clocks {clk_28 clk_140}] -group [get_clocks {clk_hdmi_5x clk_hdmi_pixel}]
-set_clock_groups -asynchronous -group [get_clocks {spi_sck}] -group [get_clocks {clk_hdmi_5x clk_hdmi_pixel}]
+set_clock_groups -asynchronous -group [get_clocks {shield_spi_sck onboard_spi_sck}] -group [get_clocks {clk_hdmi_5x clk_hdmi_pixel}]
 
 
 #----------------------------------------------------------------------------

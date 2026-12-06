@@ -140,9 +140,9 @@ always @(posedge clk) begin
             if(command == 8'd0) begin
                 // return some pattern that would not appear randomly
 	        // on e.g. an unprogrammed device
-                if(state == 4'd0) data_out <= 8'h7c;
+                if(state == 4'd0) data_out <= 8'h5c;
                 if(state == 4'd1) data_out <= 8'h42;
-                if(state == 4'd2) data_out <= 8'd10;   // core id 0 = Generic core
+                if(state == 4'd2) data_out <= 8'h00;   // core id 0 = Generic core
             end
 	   
             // CMD 1: there are two MCU controlled LEDs

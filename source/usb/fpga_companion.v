@@ -109,7 +109,7 @@ hid hid_inst (
 
         // input local db9 port events to be sent to MCU. Changes also trigger
         // an interrupt, so the MCU doesn't have to poll for joystick events
-        //.db9_port( db9_joy ),
+        .db9_port( 6'b000000 ),
         .irq( hid_int ),
         .iack( hid_iack ),
         .mouse_dx_zx     (mouse_dx_zx),
@@ -139,6 +139,10 @@ sysctrl sysctrl (
         .int_in( { 4'b0000, 1'b0, 1'b0, hid_int, 1'b0 }),
         .int_ack( int_ack ),
 
+        .port_status(32'd0),
+        .port_out_available(8'd0),
+        .port_out_data(8'd0),
+        .port_in_available(8'd0),
         .buttons( {1'b0, 1'b0} ),
         .leds(system_leds),
         .color(ws2812_color)

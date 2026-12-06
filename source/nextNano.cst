@@ -109,29 +109,17 @@ IO_PORT "O_tmds_data_p[1]" PULL_MODE=NONE DRIVE=8;
 IO_LOC "O_tmds_data_p[2]" 39,40;
 IO_PORT "O_tmds_data_p[2]" PULL_MODE=NONE DRIVE=8;
 
-// audio amplifier
-IO_LOC "i2s_en" 51;
-IO_PORT "i2s_en" PULL_MODE=UP DRIVE=8 IO_TYPE=LVCMOS33;
-IO_LOC "i2s_sdata" 54;
-IO_PORT "i2s_sdata" PULL_MODE=UP DRIVE=8 IO_TYPE=LVCMOS33;
-IO_LOC "i2s_lrck" 55;
-IO_PORT "i2s_lrck" PULL_MODE=UP DRIVE=8 IO_TYPE=LVCMOS33;
-IO_LOC "i2s_bclk" 56;
-IO_PORT "i2s_bclk" PULL_MODE=UP DRIVE=8 IO_TYPE=LVCMOS33;
-
-// connection to the external BL616/M0S
-IO_LOC "m0s[0]" 52; // was 42 - spi_dir = spi_io_dout - SPI data from FPGA to MCU - GPIO10
+// External SPI on the MiSTeryShield Pico/Pico 2 for Tang Nano 20K
+IO_LOC "m0s[0]" 42; // MISO, FPGA to Pico
 IO_PORT "m0s[0]" PULL_MODE=UP IO_TYPE=LVCMOS33;
-IO_LOC "m0s[1]" 53;  // was 41 - SPI data from MCU to FPGA - GPIO11
+IO_LOC "m0s[1]" 41; // MOSI, Pico to FPGA
 IO_PORT "m0s[1]" PULL_MODE=UP IO_TYPE=LVCMOS33;
-IO_LOC "m0s[2]" 71; // was 56 - SPI select, active low - GPIO12
+IO_LOC "m0s[2]" 56; // CSn
 IO_PORT "m0s[2]" PULL_MODE=UP IO_TYPE=LVCMOS33;
-IO_LOC "m0s[3]" 72; // was 54 - SPI clock, idle low - GPIO13
+IO_LOC "m0s[3]" 54; // SCK
 IO_PORT "m0s[3]" PULL_MODE=UP IO_TYPE=LVCMOS33;
-IO_LOC "m0s[4]" 48; // was 51 - IRQ - Interrupt from FPGA to MCU, active low - GPIO14
+IO_LOC "m0s[4]" 51; // IRQn, FPGA to Pico
 IO_PORT "m0s[4]" PULL_MODE=UP IO_TYPE=LVCMOS33;
-//IO_LOC "m0s[5]" 48;
-//IO_PORT "m0s[5]" PULL_MODE=UP IO_TYPE=LVCMOS33;
 
 // connections to the internal BL616 controller
 IO_LOC "spi_csn" 86;
