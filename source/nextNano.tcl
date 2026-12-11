@@ -82,7 +82,7 @@ add_file nextNano.sdc
 add_file zxNano.gsc
 
 set_option -synthesis_tool gowinsynthesis
-set_option -output_base_name nextNano_pico_shield_v110
+set_option -output_base_name nextNano_pico_shield_v111
 set_option -verilog_std sysv2017
 set_option -vhdl_std vhd2008
 set_option -top_module ZXNext_tang

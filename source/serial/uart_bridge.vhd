@@ -17,6 +17,11 @@
 --
 -- Everything runs in the i_CLK (28 MHz) domain, which is also the clock of
 -- the companion interface.
+--
+-- Both FIFOs live in block RAM with a registered read port, to keep logic and
+-- routing out of an already full GW2AR-18. The registered head byte settles
+-- two clocks after any pointer change, far quicker than the next Z80 I/O
+-- cycle or SPI byte can ask for it.
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -68,6 +73,13 @@ architecture rtl of uart_bridge is
 
    signal tx_mem              : tx_mem_t;
    signal rx_mem              : rx_mem_t;
+
+   attribute syn_ramstyle : string;
+   attribute syn_ramstyle of tx_mem : signal is "block_ram";
+   attribute syn_ramstyle of rx_mem : signal is "block_ram";
+
+   signal tx_head             : std_logic_vector(7 downto 0) := (others => '0');
+   signal rx_head             : std_logic_vector(7 downto 0) := (others => '0');
 
    signal tx_wr_ptr           : unsigned(TX_DEPTH_BITS-1 downto 0) := (others => '0');
    signal tx_rd_ptr           : unsigned(TX_DEPTH_BITS-1 downto 0) := (others => '0');
@@ -170,6 +182,7 @@ begin
          if tx_push = '1' then
             tx_mem(to_integer(tx_wr_ptr)) <= i_cpu_d;
          end if;
+         tx_head <= tx_mem(to_integer(tx_rd_ptr));
          if fifo_reset = '1' then
             tx_wr_ptr <= (others => '0');
             tx_rd_ptr <= (others => '0');
@@ -190,7 +203,7 @@ begin
       end if;
    end process;
 
-   o_port_out_data  <= tx_mem(to_integer(tx_rd_ptr));
+   o_port_out_data  <= tx_head;
    o_port_out_count <= std_logic_vector(resize(tx_count, 8)) when tx_count < 255 else X"FF";
 
    -- companion -> Next FIFO
@@ -201,6 +214,7 @@ begin
          if rx_push = '1' then
             rx_mem(to_integer(rx_wr_ptr)) <= i_port_in_data;
          end if;
+         rx_head <= rx_mem(to_integer(rx_rd_ptr));
          if fifo_reset = '1' then
             rx_wr_ptr <= (others => '0');
             rx_rd_ptr <= (others => '0');
@@ -234,14 +248,14 @@ begin
 
    -- CPU reads
 
-   process (uart_select_r, i_uart_reg, rx_avail, rx_mem, rx_rd_ptr, uart0_prescalar_msb, uart1_prescalar_msb,
+   process (uart_select_r, i_uart_reg, rx_avail, rx_head, uart0_prescalar_msb, uart1_prescalar_msb,
             uart0_framing_r, uart1_framing_r, tx_empty, tx_full, rx_near_full)
    begin
       if uart_select_r = '0' then
          case i_uart_reg is
             when "00" =>
                if rx_avail = '1' then
-                  o_cpu_d <= rx_mem(to_integer(rx_rd_ptr));
+                  o_cpu_d <= rx_head;
                else
                   o_cpu_d <= (others => '0');
                end if;
