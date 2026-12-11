@@ -425,8 +425,8 @@ end process;
    ------------------------------------------------------------
 
    -- i2c
-   -- i2c_scl_o <= zxn_i2c_scl;
-     i2c_scl_o <= '1';
+   -- i2c: SCL from the core again, for the DS1307 emulation (rtc_ds1307.v)
+   i2c_scl_o <= zxn_i2c_scl;
 
    ------------------------------------------------------------
    -- TBBLUE / ZXNEXT -----------------------------------------

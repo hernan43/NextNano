@@ -31,7 +31,16 @@ output     [1:0] mouse_btns_zx,        // = mouse_btns
     output       port_out_strobe,     // MCU took that byte
     input  [7:0] port_in_available,   // free space for bytes from the MCU
     output [7:0] port_in_data,
-    output       port_in_strobe
+    output       port_in_strobe,
+
+    // time from the MCU (NTP)
+    output       rtc_set,
+    output [7:0] rtc_year,
+    output [7:0] rtc_month,
+    output [7:0] rtc_day,
+    output [7:0] rtc_hour,
+    output [7:0] rtc_min,
+    output [7:0] rtc_sec
 );
 
 reg mcu_hid_strobe;
@@ -155,6 +164,13 @@ sysctrl sysctrl (
         .port_in_available(port_in_available),
         .port_in_strobe(port_in_strobe),
         .port_in_data(port_in_data),
+        .rtc_set(rtc_set),
+        .rtc_year(rtc_year),
+        .rtc_month(rtc_month),
+        .rtc_day(rtc_day),
+        .rtc_hour(rtc_hour),
+        .rtc_min(rtc_min),
+        .rtc_sec(rtc_sec),
         .buttons( {1'b0, 1'b0} ),
         .leds(system_leds),
         .color(ws2812_color)

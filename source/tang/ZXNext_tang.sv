@@ -100,7 +100,7 @@ wire clk_sys, CLK_14, CLK_7, CLK_140, CLK_140_P /*synthesis syn_keep=1*/;
     wire UART_TX_orig;           
     // reg  [11:0] joy_left = 0; // 12'b111111111111;    // Zmień z [10:0]
     reg  [11:0] joy_right = 0; // 12'b111111111111;   // Zmień z [10:0]
-    wire i2c_sda_i = 1'b1;       // Zmień z reg
+    wire i2c_sda_i;              // I2C SDA as the core reads it (see rtc_ds1307 below)
 
   // assign led[0] = SD_CS;
   // assign led[1] = SD_MOSI;
@@ -154,6 +154,26 @@ assign ps2_mouse_ext = 8'b00000000;
     // I2C interface (directly from core, for RTC)
     wire        i2c_scl_o;
     wire        i2c_sda_o;
+
+    // DS1307 emulation on the I2C bus, time set by the companion (NTP)
+    wire        rtc_sda;
+    wire        rtc_set;
+    wire  [7:0] rtc_year, rtc_month, rtc_day, rtc_hour, rtc_min, rtc_sec;
+    assign i2c_sda_i = i2c_sda_o & rtc_sda;   // open drain bus: wired AND
+
+    rtc_ds1307 #(.CLK_HZ(28125000)) rtc_inst (
+        .clk       (clk_sys),
+        .scl_in    (i2c_scl_o),
+        .sda_in    (i2c_sda_o),
+        .sda_out   (rtc_sda),
+        .set       (rtc_set),
+        .set_year  (rtc_year),
+        .set_month (rtc_month),
+        .set_day   (rtc_day),
+        .set_hour  (rtc_hour),
+        .set_min   (rtc_min),
+        .set_sec   (rtc_sec)
+    );
 
     // Directly from core
     wire  [1:0] cpu_speed;
@@ -595,7 +615,15 @@ fpga_companion fpga_companion_inst
     .port_out_strobe    (esp_out_strobe),
     .port_in_available  (esp_in_free),
     .port_in_data       (esp_in_data),
-    .port_in_strobe     (esp_in_strobe)
+    .port_in_strobe     (esp_in_strobe),
+
+    .rtc_set   (rtc_set),
+    .rtc_year  (rtc_year),
+    .rtc_month (rtc_month),
+    .rtc_day   (rtc_day),
+    .rtc_hour  (rtc_hour),
+    .rtc_min   (rtc_min),
+    .rtc_sec   (rtc_sec)
 	// joystick0_console => joystick0_console,
 	// joystick1 => joystick1,
 

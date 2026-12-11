@@ -56,6 +56,7 @@ add_file zxnext.vhd
 
 add_file mister/zxnext_top_02.vhd
 
+add_file tang/rtc_ds1307.v
 add_file tang/ZXNext_tang.sv
 
 add_file sdram/ram_wrapper.sv
@@ -82,7 +83,7 @@ add_file nextNano.sdc
 add_file zxNano.gsc
 
 set_option -synthesis_tool gowinsynthesis
-set_option -output_base_name nextNano_pico_shield_v111
+set_option -output_base_name nextNano_pico_shield_v120
 set_option -verilog_std sysv2017
 set_option -vhdl_std vhd2008
 set_option -top_module ZXNext_tang

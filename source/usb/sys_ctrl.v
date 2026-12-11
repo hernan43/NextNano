@@ -34,6 +34,15 @@ module sysctrl (
   input	[7:0]	    port_in_available,   // number of unused bytes in the input buffer
   output reg	    port_in_strobe,
   output reg [7:0]  port_in_data,
+
+  // time set by the MCU (e.g. from NTP), binary as sent by sys_set_time()
+  output reg	    rtc_set,             // one clock pulse once all fields are valid
+  output reg [7:0]  rtc_year,            // years since 1900
+  output reg [7:0]  rtc_month,           // 0..11
+  output reg [7:0]  rtc_day,             // 4:0 day of month, 7:5 day of week (0 = Sunday)
+  output reg [7:0]  rtc_hour,
+  output reg [7:0]  rtc_min,
+  output reg [7:0]  rtc_sec,
 		
   // values that can be configured by the user
   output reg [1:0]  system_chipset,
@@ -72,6 +81,7 @@ assign int_out_n = (int_in != 8'h00 || sys_int)?1'b0:1'b1;
 reg       port_out_availableD;
 reg [7:0] port_cmd;   
 reg [7:0] port_index;
+reg [7:0] time_cmd;
 
    
 // process mouse events
@@ -88,6 +98,7 @@ always @(posedge clk) begin
 
       port_out_strobe <= 1'b0;
       port_in_strobe <= 1'b0;
+      rtc_set <= 1'b0;
       
       // OSD value defaults. These should be sane defaults, but the MCU
       // will very likely override these early
@@ -109,6 +120,7 @@ always @(posedge clk) begin
       int_ack <= 8'h00;
       port_out_strobe <= 1'b0;
       port_in_strobe <= 1'b0;
+      rtc_set <= 1'b0;
 
       // iack bit 0 acknowledges the system control interrupt
       if(int_ack[0]) sys_int <= 1'b0;      
@@ -276,6 +288,23 @@ always @(posedge clk) begin
             if(command == 8'd8) begin
                 if(state == 4'd0) data_out <= 8'h3c;   // '<'
                 else              data_out <= 8'h00;
+            end
+
+            // CMD 10: time. Subcommand 0 (set) is followed by flags, year,
+            // month, day, hour, minute and second (FPGA-Companion sys_set_time())
+            if(command == 8'd10) begin
+                if(state == 4'd0) time_cmd <= data_in;
+                if(time_cmd == 8'd0) begin
+                    if(state == 4'd2) rtc_year  <= data_in;
+                    if(state == 4'd3) rtc_month <= data_in;
+                    if(state == 4'd4) rtc_day   <= data_in;
+                    if(state == 4'd5) rtc_hour  <= data_in;
+                    if(state == 4'd6) rtc_min   <= data_in;
+                    if(state == 4'd7) begin
+                        rtc_sec <= data_in;
+                        rtc_set <= 1'b1;
+                    end
+                end
             end
 	   
 	end
