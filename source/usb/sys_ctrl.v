@@ -267,8 +267,16 @@ always @(posedge clk) begin
             end // if (command == 8'd7)
 	   
             // CMD 8: read (menu) config
+            // This core has no built-in config. Answer with "<" followed by
+            // zeros, an empty XML string. FPGA-Companion then ends the SPI
+            // transfer and carries on without a config. Any other first byte
+            // takes a path in sys_get_config() that returns without
+            // mcu_hw_spi_end(), leaving CS low and the SPI lock held, so no
+            // further keyboard data is ever sent.
             if(command == 8'd8) begin
-	    end
+                if(state == 4'd0) data_out <= 8'h3c;   // '<'
+                else              data_out <= 8'h00;
+            end
 	   
 	end
       end // if (data_in_strobe)
