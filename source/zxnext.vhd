@@ -139,6 +139,14 @@ entity zxnext is
       o_UART0_TX           : out std_logic;
       i_UART0_CTS_n        : in std_logic;
       o_UART0_RTR_n        : out std_logic;
+
+      -- ESP UART bytes to and from the FPGA Companion (NextNano Pico shield)
+      o_ESP_OUT_COUNT      : out std_logic_vector(7 downto 0);
+      o_ESP_OUT_DATA       : out std_logic_vector(7 downto 0);
+      i_ESP_OUT_STROBE     : in std_logic;
+      o_ESP_IN_FREE        : out std_logic_vector(7 downto 0);
+      i_ESP_IN_DATA        : in std_logic_vector(7 downto 0);
+      i_ESP_IN_STROBE      : in std_logic;
       
       -- VIDEO
       -- synchronized to i_CLK_14
@@ -2877,8 +2885,7 @@ process (i_CLK_28)
    
    -- uart
    
-   -- port_uart <= '1' when cpu_a(15 downto 11) = "00010" and (cpu_a(10) xor (cpu_a(9) and cpu_a(8))) = '1' and port_3b_lsb = '1' and port_uart_io_en = '1' else '0';
-   port_uart <= '0'; 
+   port_uart <= '1' when cpu_a(15 downto 11) = "00010" and (cpu_a(10) xor (cpu_a(9) and cpu_a(8))) = '1' and port_3b_lsb = '1' and port_uart_io_en = '1' else '0';
 
    -- dma
    
@@ -3750,13 +3757,38 @@ cd_bank7 <= sram_pre_bank7
    --    o_Tx_1_empty         => uart1_tx_empty
    -- );
    
-   uart_do            <= X"FF";
+   -- NextNano Pico shield: the ESP UART registers talk to the FPGA Companion
+   -- directly, see serial/uart_bridge.vhd. The Pi UART stays unconnected.
+   uart_bridge_mod: entity work.uart_bridge
+   port map
+   (
+      i_CLK                => i_CLK_28,
+      i_reset              => reset,
+      i_reset_hard         => '0',    -- hard_reset done by core load
+
+      i_uart_reg           => cpu_a(9 downto 8),
+
+      i_uart_rd            => port_uart_rd,
+      o_cpu_d              => uart_do,
+
+      i_uart_wr            => port_uart_wr,
+      i_cpu_d              => cpu_do,
+
+      o_Rx_0_avail         => uart0_rx_avail,
+      o_Rx_0_near_full     => uart0_rx_near_full,
+      o_Tx_0_empty         => uart0_tx_empty,
+
+      o_port_out_count     => o_ESP_OUT_COUNT,
+      o_port_out_data      => o_ESP_OUT_DATA,
+      i_port_out_strobe    => i_ESP_OUT_STROBE,
+      o_port_in_free       => o_ESP_IN_FREE,
+      i_port_in_data       => i_ESP_IN_DATA,
+      i_port_in_strobe     => i_ESP_IN_STROBE
+   );
+
    uart0_hwflow_en    <= '0';
    uart0_rx_rtr_n     <= '1';
-   uart0_rx_avail     <= '0';   -- '0' = no UART interrupts
-   uart0_rx_near_full <= '0';
-   uart0_tx           <= '1';   -- TX line in the idle state
-   uart0_tx_empty     <= '1';   -- '1' = software waiting for "tx empty" will not hang
+   uart0_tx           <= '1';   -- no serial line, the bytes go to the companion
    uart1_hwflow_en    <= '0';
    uart1_rx_rtr_n     <= '1';
    uart1_rx_avail     <= '0';

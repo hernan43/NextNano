@@ -101,6 +101,14 @@ entity zxnext_top is
 
       uart_rx_i         : in  std_logic;
       uart_tx_o         : out std_logic;
+
+      -- ESP UART bytes to and from the FPGA Companion
+      esp_out_count_o   : out std_logic_vector(7 downto 0);
+      esp_out_data_o    : out std_logic_vector(7 downto 0);
+      esp_out_strobe_i  : in  std_logic;
+      esp_in_free_o     : out std_logic_vector(7 downto 0);
+      esp_in_data_i     : in  std_logic_vector(7 downto 0);
+      esp_in_strobe_i   : in  std_logic;
       dbg_leds      : out std_logic_vector(5 downto 0);
       cpu_di_dbg   : out std_logic_vector(7 downto 0);
 
@@ -540,6 +548,13 @@ end process;
       o_UART0_TX          => uart_tx_o,
       i_UART0_CTS_n       => '0',
       o_UART0_RTR_n       => open,
+
+      o_ESP_OUT_COUNT     => esp_out_count_o,
+      o_ESP_OUT_DATA      => esp_out_data_o,
+      i_ESP_OUT_STROBE    => esp_out_strobe_i,
+      o_ESP_IN_FREE       => esp_in_free_o,
+      i_ESP_IN_DATA       => esp_in_data_i,
+      i_ESP_IN_STROBE     => esp_in_strobe_i,
 
       -- VIDEO (synchronized to i_CLK_14)
       o_RGB               => RGB,

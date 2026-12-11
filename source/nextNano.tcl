@@ -39,7 +39,7 @@ add_file video/tilemap.vhd
 add_file video/sprites.vhd
 add_file video/lores.vhd
 add_file video/layer2.vhd
-add_file serial/uart.vhd
+add_file serial/uart_bridge.vhd
 add_file serial/uart_rx.vhd
 add_file serial/uart_tx.vhd
 
@@ -82,7 +82,7 @@ add_file nextNano.sdc
 add_file zxNano.gsc
 
 set_option -synthesis_tool gowinsynthesis
-set_option -output_base_name nextNano_pico_shield_v102
+set_option -output_base_name nextNano_pico_shield_v110
 set_option -verilog_std sysv2017
 set_option -vhdl_std vhd2008
 set_option -top_module ZXNext_tang

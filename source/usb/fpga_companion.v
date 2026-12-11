@@ -23,7 +23,15 @@ output reg       mouse_strobe_zx,     // strobe (toggle)
 output     [1:0] mouse_btns_zx,        // = mouse_btns
 
     output [23:0] ws2812_color,
-    output [1:0] system_leds
+    output [1:0] system_leds,
+
+    // port 0: serial byte channel (the Next's ESP UART)
+    input  [7:0] port_out_available,  // bytes waiting for the MCU
+    input  [7:0] port_out_data,       // oldest waiting byte
+    output       port_out_strobe,     // MCU took that byte
+    input  [7:0] port_in_available,   // free space for bytes from the MCU
+    output [7:0] port_in_data,
+    output       port_in_strobe
 );
 
 reg mcu_hid_strobe;
@@ -139,10 +147,14 @@ sysctrl sysctrl (
         .int_in( { 4'b0000, 1'b0, 1'b0, hid_int, 1'b0 }),
         .int_ack( int_ack ),
 
-        .port_status(32'd0),
-        .port_out_available(8'd0),
-        .port_out_data(8'd0),
-        .port_in_available(8'd0),
+        // reported as 115200 8N1; the bytes do not pass through a serial line
+        .port_status(32'h00C20180),
+        .port_out_available(port_out_available),
+        .port_out_strobe(port_out_strobe),
+        .port_out_data(port_out_data),
+        .port_in_available(port_in_available),
+        .port_in_strobe(port_in_strobe),
+        .port_in_data(port_in_data),
         .buttons( {1'b0, 1'b0} ),
         .leds(system_leds),
         .color(ws2812_color)

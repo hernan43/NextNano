@@ -479,6 +479,10 @@ end
 
 
 
+// ESP UART bytes between the Next core and the FPGA Companion (both clk_sys)
+wire [7:0] esp_out_count, esp_out_data, esp_in_free, esp_in_data;
+wire       esp_out_strobe, esp_in_strobe;
+
 zxnext_top zxnext_top
 (
     .g_machine_id  (CFG_MACHINE_ID),
@@ -539,6 +543,13 @@ zxnext_top zxnext_top
 
     .uart_rx_i     (UART_RX),
     .uart_tx_o     (UART_TX),
+
+    .esp_out_count_o  (esp_out_count),
+    .esp_out_data_o   (esp_out_data),
+    .esp_out_strobe_i (esp_out_strobe),
+    .esp_in_free_o    (esp_in_free),
+    .esp_in_data_i    (esp_in_data),
+    .esp_in_strobe_i  (esp_in_strobe),
     .dbg_leds (dbg_leds),
 
     .i2c_scl_o     (i2c_scl_o),
@@ -577,7 +588,14 @@ fpga_companion fpga_companion_inst
     .mouse_btns_zx   (companion_btns),
 
 	.keyboard (usb_hid_keyboard),
-	.joystick0 (joystick0)
+	.joystick0 (joystick0),
+
+    .port_out_available (esp_out_count),
+    .port_out_data      (esp_out_data),
+    .port_out_strobe    (esp_out_strobe),
+    .port_in_available  (esp_in_free),
+    .port_in_data       (esp_in_data),
+    .port_in_strobe     (esp_in_strobe)
 	// joystick0_console => joystick0_console,
 	// joystick1 => joystick1,
 
