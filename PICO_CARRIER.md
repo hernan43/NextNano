@@ -1,4 +1,4 @@
-# NextNano Pico shield v1.3.0
+# NextNano Pico shield v1.3.1
 
 This source build targets the Tang Nano 20K on the MiSTeryShield Pico or Pico 2 carrier. It assumes the shield uses the same external SPI pins as the standard Tang Nano 20K build of MiSTeryNano.
 
@@ -11,7 +11,7 @@ Use Gowin EDA 1.9.12.03, the version specified by upstream NextNano. From the ex
 ```sh
 cd source
 gw_sh nextNano.tcl
-openFPGALoader -b tangnano20k impl/pnr/nextNano_pico_shield_v130.fs
+openFPGALoader -b tangnano20k impl/pnr/nextNano_pico_shield_v131.fs
 ```
 
 This writes the test bitstream to SRAM. Power cycling reloads the existing FPGA flash image. In Gowin Programmer, select SRAM Program for an equivalent temporary load.
@@ -28,3 +28,4 @@ After NextZXOS starts, try the arrow keys and Enter. At a BASIC prompt, test a f
 - v1.1.1: both bridge buffers now use block RAM with a registered read port. v1.1.0 used logic-based RAM and failed routing (810 unrouted nets) on the already crowded GW2AR-18.
 - v1.2.0: real time clock. `tang/rtc_ds1307.v` answers on the Next's I2C bus (ports 0x103B/0x113B, address 0x68) like the DS1307 of a real Next, so RTC.SYS, the NextZXOS menu clock, file dates, `.date`, `.time` and nxtp work. FPGA-Companion sends the time it gets by NTP with its SPI time command (sysctrl CMD 10), which also writes the "ZX" signature RTC.SYS checks for at RAM 0x3E/0x3F. The clock then runs on its own and keeps its time across Next resets, but not across a power cycle or FPGA reload; the companion sets it again after each NTP sync (about hourly). Needs the esp-at-0.2 companion firmware (or later) for the local time zone; older firmware sends UTC. NextNano had also tied the I2C clock line off; it is connected again.
 - v1.3.0: inputs for the planned ZX Spectrum 48K case board, on NextNano's own pin layout. A ZX Spectrum membrane keyboard (rows A8-A15 on 26, 27, 16, 15, 28, 25, 29, 30, open drain; columns D0-D4 on 73, 74, 80, 85, 77 with pull-ups) is scanned by the Next's own `membrane.vhd` and works together with USB keyboards. A DB9 joystick (up 19, down 31, left 20, right 18, fire 1 17, fire 2 49, active low, after the board's 5 V level shifters) works together with USB gamepads. NMI button on 53 (like F9), reset button on 52: a short press is a soft reset when released, holding it for 2 s is a hard reset. Pins 15-20 no longer drive the onboard LEDs: the A10/A11 LEDs glow faintly from the keyboard scan and the joystick LEDs light while a direction is pressed. On the current MiSTeryShield20k RPiPico the DB9 joystick (pins 25-30) does not work with this build, as those pins are keyboard rows now; USB keyboards and gamepads work as before.
+- v1.3.1: tape loading for the ZX Spectrum 48K case board (rev D). The board's 3.5 mm TAPE IN jack feeds an LMV331 comparator whose output goes to FPGA pin 72 (also on the board's FPGA IO header as EAR). The core reads it, synchronized, as the Next's EAR input: port 0xFE bit 6, so `LOAD ""` from a cassette player, phone or PC works like a real Spectrum, and the tape sound is mixed into the HDMI audio. With nothing plugged in the input stays still. The board's FPGA status LED (pin 55) now lights during SD card access. v1.3.0 failed synthesis because it still assigned the onboard LED port it had removed; those assignments are gone. Pin 72 is the MIDI-in pin in MiSTeryNano builds and is pulled up inside the FPGA, and pin 55 is also the onboard MAX98357A amplifier's LRCLK, so a speaker on the Tang's own amplifier may tick during SD access.

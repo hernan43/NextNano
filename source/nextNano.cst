@@ -173,3 +173,12 @@ IO_LOC "btn_nmi_n" 53;
 IO_PORT "btn_nmi_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "btn_reset_n" 52;
 IO_PORT "btn_reset_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// ---- v1.3.1: tape input and status LED on the ZX Spectrum 48K case board
+// EAR from the board's LMV331 comparator (open drain, 10k pull-up on the board)
+IO_LOC "tape_ear" 72;
+IO_PORT "tape_ear" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+// FPGA status LED (330R to a green LED), lit during SD card access.
+// Pin 55 is also the onboard MAX98357A amplifier's LRCLK.
+IO_LOC "led_fpga" 55;
+IO_PORT "led_fpga" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;

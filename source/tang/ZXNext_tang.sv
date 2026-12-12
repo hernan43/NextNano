@@ -38,6 +38,11 @@ module ZXNext_tang
     input           btn_nmi_n,
     input           btn_reset_n,
 
+    // v1.3.1: tape EAR input from the case board's comparator (open drain,
+    // pulled up on the board), and the board's FPGA status LED (high = on)
+    input           tape_ear,
+    output          led_fpga,
+
     
 	// interface to external FPGA companion - USB KEYBOARD and gamepads
 	inout wire [4:0]	m0s,
@@ -517,6 +522,13 @@ always @(posedge clk_sys) begin
     direct_s  <= direct_m;
 end
 
+// tape EAR input: asynchronous, so synchronize like the other inputs
+reg tape_ear_m = 1'b1, tape_ear_s = 1'b1;
+always @(posedge clk_sys) begin
+    tape_ear_m <= tape_ear;
+    tape_ear_s <= tape_ear_m;
+end
+
 // DB9 joystick, active high: fire2 fire1 up down left right
 wire [5:0] db9 = ~direct_s[5:0];
 
@@ -634,7 +646,7 @@ zxnext_top zxnext_top
     .o_zxn_audio_L  (zxn_audio_L),
     .o_zxn_audio_R  (zxn_audio_R),
 
-    .ear_port_i    (1'b0),  // No tape input
+    .ear_port_i    (tape_ear_s),  // tape input (port 0xFE bit 6)
 
     .joy_left      (joy_left),
     .joy_right     (joy_right),
@@ -864,12 +876,14 @@ hdmi_out_gowin hdmi_out_inst (
 
 // assign led[0] = ~SD_CS;
 // assign led[1] = ~SD_SCK;
- assign led[0] = 1'b0;
- assign led[1] = 1'b0;
-assign led[2] = SD_MOSI;
-// assign led[3] = SD_MISO;   
- assign led[3] = 1'b0;
-// assign led[5:4] = ~cpu_speed;
-//  assign led[5:0] = ~RAM_DEBUG_FLAGS[5:0];
-assign led[5:4] = ~cpu_speed;
+// v1.3.1: the onboard LED port went away in v1.3.0 (pins 15-20 are keyboard
+// and joystick now) but these assignments stayed, which stops synthesis.
+// The case board's FPGA LED (pin 55) shows SD card activity instead,
+// stretched to about 40 ms so single accesses are visible.
+reg [19:0] sd_led_cnt = 20'd0;
+always @(posedge clk_sys) begin
+    if (!SD_CS) sd_led_cnt <= 20'hfffff;
+    else if (sd_led_cnt != 20'd0) sd_led_cnt <= sd_led_cnt - 1'b1;
+end
+assign led_fpga = (sd_led_cnt != 20'd0);
 endmodule
