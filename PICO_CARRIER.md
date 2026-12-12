@@ -1,4 +1,4 @@
-# NextNano Pico shield v1.2.0
+# NextNano Pico shield v1.3.0
 
 This source build targets the Tang Nano 20K on the MiSTeryShield Pico or Pico 2 carrier. It assumes the shield uses the same external SPI pins as the standard Tang Nano 20K build of MiSTeryNano.
 
@@ -11,7 +11,7 @@ Use Gowin EDA 1.9.12.03, the version specified by upstream NextNano. From the ex
 ```sh
 cd source
 gw_sh nextNano.tcl
-openFPGALoader -b tangnano20k impl/pnr/nextNano_pico_shield_v120.fs
+openFPGALoader -b tangnano20k impl/pnr/nextNano_pico_shield_v130.fs
 ```
 
 This writes the test bitstream to SRAM. Power cycling reloads the existing FPGA flash image. In Gowin Programmer, select SRAM Program for an equivalent temporary load.
@@ -27,3 +27,4 @@ After NextZXOS starts, try the arrow keys and Enter. At a BASIC prompt, test a f
 - v1.1.0: the Next's ESP UART (ports 0x133B, 0x143B, 0x153B, 0x163B) is back. NextNano had removed the UART block. `serial/uart_bridge.vhd` answers the same registers but passes the bytes directly to FPGA-Companion's port 0 instead of a serial line, so the baud rate setting has no effect. 256-byte receive and 64-byte transmit buffers; the ESP receive and transmit interrupts work as before. The Pi UART (UART 1) reads as idle. Stock FPGA-Companion firmware answers on port 0 with its Hayes-style modem (`atssid <name>,<password>`, `atd <host>:<port>`, `ath`, `+++`), not the ESP8266 AT commands NextZXOS's network tools expect.
 - v1.1.1: both bridge buffers now use block RAM with a registered read port. v1.1.0 used logic-based RAM and failed routing (810 unrouted nets) on the already crowded GW2AR-18.
 - v1.2.0: real time clock. `tang/rtc_ds1307.v` answers on the Next's I2C bus (ports 0x103B/0x113B, address 0x68) like the DS1307 of a real Next, so RTC.SYS, the NextZXOS menu clock, file dates, `.date`, `.time` and nxtp work. FPGA-Companion sends the time it gets by NTP with its SPI time command (sysctrl CMD 10), which also writes the "ZX" signature RTC.SYS checks for at RAM 0x3E/0x3F. The clock then runs on its own and keeps its time across Next resets, but not across a power cycle or FPGA reload; the companion sets it again after each NTP sync (about hourly). Needs the esp-at-0.2 companion firmware (or later) for the local time zone; older firmware sends UTC. NextNano had also tied the I2C clock line off; it is connected again.
+- v1.3.0: inputs for the planned ZX Spectrum 48K case board, on NextNano's own pin layout. A ZX Spectrum membrane keyboard (rows A8-A15 on 26, 27, 16, 15, 28, 25, 29, 30, open drain; columns D0-D4 on 73, 74, 80, 85, 77 with pull-ups) is scanned by the Next's own `membrane.vhd` and works together with USB keyboards. A DB9 joystick (up 19, down 31, left 20, right 18, fire 1 17, fire 2 49, active low, after the board's 5 V level shifters) works together with USB gamepads. NMI button on 53 (like F9), reset button on 52: a short press is a soft reset when released, holding it for 2 s is a hard reset. Pins 15-20 no longer drive the onboard LEDs: the A10/A11 LEDs glow faintly from the keyboard scan and the joystick LEDs light while a direction is pressed. On the current MiSTeryShield20k RPiPico the DB9 joystick (pins 25-30) does not work with this build, as those pins are keyboard rows now; USB keyboards and gamepads work as before.

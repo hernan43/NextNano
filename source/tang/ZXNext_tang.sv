@@ -14,14 +14,29 @@ module ZXNext_tang
 (
     // Master input clock
     input         clk_27m,
-    input SD_D1,
-    input SD_D2,
 
     // Buttons (active low on Tang Nano 20K)
     input   [1:0]   btn,
-    
-    // LEDs (active low on Tang Nano 20K)
-    output  [5:0]   led,
+
+    // ZX Spectrum membrane keyboard: rows A8-A15 (open drain, driven low
+    // one at a time), columns D0-D4 (pulled up, low = key down). The
+    // columns on pins 80 and 85 share the SD slot's unused DAT2/DAT1 lines.
+    output  [7:0]   kbd_row,
+    input   [4:0]   kbd_col,
+
+    // DB9 joystick from the board's 5 V to 3.3 V buffers, active low.
+    // Pins 17-20 also carry the Tang's onboard LEDs, which light while
+    // a direction is pressed.
+    input           joy_up_n,
+    input           joy_down_n,
+    input           joy_left_n,
+    input           joy_right_n,
+    input           joy_fire1_n,
+    input           joy_fire2_n,
+
+    // NMI and reset buttons, switches to GND
+    input           btn_nmi_n,
+    input           btn_reset_n,
 
     
 	// interface to external FPGA companion - USB KEYBOARD and gamepads
@@ -478,21 +493,84 @@ wire [12:0] zxn_audio_L;
 reg [11:0] joy_left;
 wire [7:0] joystick0;
 
+//============================================================================
+// Membrane keyboard, DB9 joystick, NMI and reset buttons
+//============================================================================
+
+// keyboard rows: open drain, 0 pulls the row low, 1 releases it
+wire [7:0] kbd_rows;
+genvar gi;
+generate
+    for (gi = 0; gi < 8; gi = gi + 1) begin : g_kbd_row
+        assign kbd_row[gi] = kbd_rows[gi] ? 1'bz : 1'b0;
+    end
+endgenerate
+
+// keyboard columns, joystick and buttons come from outside: synchronize
+reg [4:0] kbd_col_m = 5'h1f, kbd_col_s = 5'h1f;
+reg [7:0] direct_m = 8'hff, direct_s = 8'hff;
+always @(posedge clk_sys) begin
+    kbd_col_m <= kbd_col;
+    kbd_col_s <= kbd_col_m;
+    direct_m  <= { btn_reset_n, btn_nmi_n, joy_fire2_n, joy_fire1_n,
+                   joy_up_n, joy_down_n, joy_left_n, joy_right_n };
+    direct_s  <= direct_m;
+end
+
+// DB9 joystick, active high: fire2 fire1 up down left right
+wire [5:0] db9 = ~direct_s[5:0];
+
+// buttons: debounced (input stable for ~10 ms at 28 MHz)
+reg [18:0] nmi_cnt = 0, rst_cnt = 0;
+reg nmi_pressed = 1'b0, rst_pressed = 1'b0;
+always @(posedge clk_sys) begin
+    if ((~direct_s[6]) == nmi_pressed) nmi_cnt <= 0;
+    else if (&nmi_cnt) begin nmi_pressed <= ~direct_s[6]; nmi_cnt <= 0; end
+    else nmi_cnt <= nmi_cnt + 1'b1;
+
+    if ((~direct_s[7]) == rst_pressed) rst_cnt <= 0;
+    else if (&rst_cnt) begin rst_pressed <= ~direct_s[7]; rst_cnt <= 0; end
+    else rst_cnt <= rst_cnt + 1'b1;
+end
+
+// reset button: a press is a soft reset when it is let go; held for two
+// seconds it is a hard reset (like F1), straight away
+reg [26:0] rst_hold = 0;
+reg rst_pressed_d = 1'b0, rst_hard_done = 1'b0;
+reg reset_btn_soft = 1'b0, reset_btn_hard = 1'b0;
+always @(posedge clk_sys) begin
+    rst_pressed_d  <= rst_pressed;
+    reset_btn_soft <= 1'b0;
+    reset_btn_hard <= 1'b0;
+    if (rst_pressed) begin
+        if (rst_hold != 27'd56250000) rst_hold <= rst_hold + 1'b1;   // 2 s
+        else if (!rst_hard_done) begin
+            reset_btn_hard <= 1'b1;
+            rst_hard_done  <= 1'b1;
+        end
+    end else begin
+        if (rst_pressed_d && !rst_hard_done) reset_btn_soft <= 1'b1;
+        rst_hold <= 0;
+        rst_hard_done <= 1'b0;
+    end
+end
+
 always @(posedge clk_sys) begin
     if (reset)
         joy_left <= 0;
     else 
     begin
+        // USB gamepad and the DB9 joystick together
         joy_left <= {
             4'b0000,          // 
-            joystick0[7],    // START
-            joystick0[4],    // A (Fire1)
-            joystick0[6],    // C (Fire3)
-            joystick0[5],    // B (Fire2)
-            joystick0[3],    // UP
-            joystick0[2],    // DOWN
-            joystick0[1],    // LEFT
-            joystick0[0]     // RIGHT
+            joystick0[7],              // START
+            joystick0[4] | db9[4],     // A (Fire1)
+            joystick0[6],              // C (Fire3)
+            joystick0[5] | db9[5],     // B (Fire2)
+            joystick0[3] | db9[3],     // UP
+            joystick0[2] | db9[2],     // DOWN
+            joystick0[1] | db9[1],     // LEFT
+            joystick0[0] | db9[0]      // RIGHT
         };
     end
 end
@@ -518,8 +596,8 @@ zxnext_top zxnext_top
 
     // .cpu_speed_set_enable (cpu_speed_set_enable),
 
-    .SW_RESET      (next_reset),
-    .HW_RESET      (next_reset),
+    .SW_RESET      (next_reset | reset_btn_soft),
+    .HW_RESET      (next_reset | reset_btn_hard),
 
     .CPU_SPEED_SW  (CFG_CPU_SPEED_SW),
     .CPU_SPEED     (cpu_speed),
@@ -586,6 +664,9 @@ zxnext_top zxnext_top
     .cpu_di_dbg (cpu_di_dbg),
     .button0(button0),
     .button1(button1),
+    .kbd_rows_o(kbd_rows),
+    .kbd_cols_i(kbd_col_s),
+    .nmi_btn_i(nmi_pressed),
     .reset(machine_reset)
 );
 

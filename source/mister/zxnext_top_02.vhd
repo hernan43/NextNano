@@ -120,6 +120,13 @@ entity zxnext_top is
       button0 : in std_logic;
       button1 : in std_logic;
 
+      -- ZX Spectrum membrane keyboard (8 rows A8-A15 out, 5 columns D0-D4 in)
+      kbd_rows_o        : out std_logic_vector(7 downto 0);  -- 0 = pull row low, 1 = release
+      kbd_cols_i        : in  std_logic_vector(4 downto 0) := (others => '1');  -- 0 = key down
+
+      -- NMI button, active high, debounced
+      nmi_btn_i         : in  std_logic := '0';
+
       reset : out std_logic
    );
 end entity;
@@ -201,6 +208,12 @@ architecture rtl of zxnext_top is
 
    signal zxn_cancel_extended_entries  : std_logic;
    signal zxn_extended_keys      : std_logic_vector(15 downto 0);
+   -- keyboard sources: the membrane and USB, combined
+   signal mem_key_col            : std_logic_vector(4 downto 0);
+   signal usb_key_col            : std_logic_vector(4 downto 0);
+   signal mem_extended_keys      : std_logic_vector(15 downto 0);
+   signal usb_extended_keys      : std_logic_vector(15 downto 0);
+   signal kbd_fn                 : std_logic_vector(11 downto 1);
 
    signal membrane_index         : std_logic_vector(2 downto 0);
    signal membrane_stick_col     : std_logic_vector(6 downto 0);
@@ -361,27 +374,30 @@ end process;
    --    fn                => ps2_kbd_fn   -- F11:F1
    -- );
 
-   -- membrane keyboard
-   -- membrane_mod : entity work.membrane
-   -- port map
-   -- (
-   --    i_CLK             => CLK_28,
-   --    i_CLK_EN          => CLK_28_MEMBRANE_EN,
+   -- membrane keyboard: a ZX Spectrum 48K membrane (8 x 5) on FPGA pins. The
+   -- two extra Next columns are not connected. Scanned in the background,
+   -- combined with the USB keyboard below.
+   membrane_mod : entity work.membrane
+   port map
+   (
+      i_CLK             => CLK_28,
+      i_CLK_EN          => CLK_28_MEMBRANE_EN,
 
-   --    i_reset           => reset,
+      i_reset           => reset,
 
-   --    i_rows            => zxn_key_row,
-   --    o_cols            => zxn_key_col,
+      i_rows            => zxn_key_row,
+      o_cols            => mem_key_col,
 
-   --    i_button1 => button1,
-   --    i_button0 => button0,
+      i_button1 => '0',
+      i_button0 => '0',
 
-   --    o_membrane_ridx   => membrane_index,
-   --    i_membrane_cols   => membrane_stick_col and ps2_kbd_col,
+      o_membrane_rows   => kbd_rows_o,
+      o_membrane_ridx   => membrane_index,
+      i_membrane_cols   => "11" & kbd_cols_i,
 
-   --    i_cancel_extended_entries => zxn_cancel_extended_entries,
-   --    o_extended_keys => zxn_extended_keys
-   -- );
+      i_cancel_extended_entries => zxn_cancel_extended_entries,
+      o_extended_keys => mem_extended_keys
+   );
 
    usb_kbd : entity work.usb_keyboard
    port map (
@@ -390,10 +406,17 @@ end process;
       i_keyboard          => usb_hid_keyboard,
       i_KBD_CANCEL        => zxn_cancel_extended_entries,
       i_KBD_ROW           => zxn_key_row,
-      o_KBD_COL           => zxn_key_col,
-      o_KBD_EXTENDED_KEYS => zxn_extended_keys,
+      o_KBD_COL           => usb_key_col,
+      o_KBD_EXTENDED_KEYS => usb_extended_keys,
       o_FN                => ps2_kbd_fn
    );
+
+   -- both keyboards at once: columns are active low, extended keys active high
+   zxn_key_col       <= mem_key_col and usb_key_col;
+   zxn_extended_keys <= mem_extended_keys or usb_extended_keys;
+
+   -- the NMI button works like F9 (NMI) on the USB keyboard
+   kbd_fn <= ps2_kbd_fn(11 downto 10) & (ps2_kbd_fn(9) or nmi_btn_i) & ps2_kbd_fn(8 downto 1);
 
    -- membrane joystick
    -- membrane_stick_mod : entity work.membrane_stick
@@ -494,14 +517,14 @@ end process;
       --                        "000" &
       --                        (ps2_kbd_fn(4) or ps2_kbd_fn(1) or HW_RESET) &
       --                        ps2_kbd_fn(3) & "00",
-      i_SPKEY_FUNCTION => ps2_kbd_fn(10) & ps2_kbd_fn(9) 
-                  & (ps2_kbd_fn(8) or CPU_SPEED_SW) 
+      i_SPKEY_FUNCTION => kbd_fn(10) & kbd_fn(9) 
+                  & (kbd_fn(8) or CPU_SPEED_SW) 
                   & "000" 
-                  & ps2_kbd_fn(4)           -- F4 = soft reset
-                  & ps2_kbd_fn(3) 
+                  & kbd_fn(4)           -- F4 = soft reset
+                  & kbd_fn(3) 
                   & "0" 
-                  & ps2_kbd_fn(1),
-      i_SPKEY_BUTTONS     => ps2_kbd_fn(10) & ps2_kbd_fn(9),
+                  & kbd_fn(1),
+      i_SPKEY_BUTTONS     => kbd_fn(10) & kbd_fn(9),
 
       -- MEMBRANE KEYBOARD
       o_KBD_CANCEL        => zxn_cancel_extended_entries,
