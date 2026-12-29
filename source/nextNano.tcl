@@ -64,6 +64,7 @@ add_file sdram/ram_wrapper.sv
 
 add_file video/scand2.sv
 add_file input/membrane/membrane.vhd
+add_file input/membrane/nmi_keys.vhd
 add_file usb/usb_keyboard.vhd
 add_file usb/fpga_companion.v
 add_file usb/hid.v
@@ -85,7 +86,7 @@ add_file nextNano.sdc
 add_file zxNano.gsc
 
 set_option -synthesis_tool gowinsynthesis
-set_option -output_base_name nextNano_pico_shield_v132
+set_option -output_base_name nextNano_pico_shield_v134
 set_option -verilog_std sysv2017
 set_option -vhdl_std vhd2008
 set_option -top_module ZXNext_tang

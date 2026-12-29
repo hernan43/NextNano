@@ -1,4 +1,4 @@
-# NextNano Pico shield v1.3.3
+# NextNano Pico shield v1.3.4
 
 This source build targets the Tang Nano 20K on the MiSTeryShield Pico or Pico 2 carrier. It assumes the shield uses the same external SPI pins as the standard Tang Nano 20K build of MiSTeryNano.
 
@@ -11,7 +11,7 @@ Use Gowin EDA 1.9.12.03, the version specified by upstream NextNano. From the ex
 ```sh
 cd source
 gw_sh nextNano.tcl
-openFPGALoader -b tangnano20k impl/pnr/nextNano_pico_shield_v133.fs
+openFPGALoader -b tangnano20k impl/pnr/nextNano_pico_shield_v134.fs
 ```
 
 This writes the test bitstream to SRAM. Power cycling reloads the existing FPGA flash image. In Gowin Programmer, select SRAM Program for an equivalent temporary load.
@@ -32,3 +32,4 @@ After NextZXOS starts, try the arrow keys and Enter. At a BASIC prompt, test a f
 - v1.3.2: louder HDMI audio. The Next's mixer output is unsigned (0..8191, normally 0..5998) and was sent to HDMI shifted left by 2, with a large DC offset, so the beeper peaked around -30 dBFS. New `tang/audio_boost.v` removes the DC (first-order high-pass, about 7.5 Hz, at 48 kHz) and applies x16 with saturation: 12 dB louder than v1.3.1, the beeper at about -18 dBFS and three AY channels at full volume at about -5 dBFS. Very loud mixes (everything at full volume at once) clip cleanly instead of wrapping. To change the level, set `GAIN_SHIFT` on `audio_boost_inst` in `tang/ZXNext_tang.sv`: 3 = +6 dB, 4 = +12 dB (default), 5 = +18 dB over v1.3.1.
 - v1.3.2 also fixes the DB9 fire buttons. The Next reads joystick bit 4 (B) as the Kempston fire button and bit 5 (C) as fire 2; v1.3.0/1 put DB9 pin 6 (the fire button on Atari/C64/Kempston sticks) on bit 6 (A), so games ignored it and the Next's menus treated it as another button. Pin 6 now goes to B and pin 9 to C. The USB gamepad mapping is unchanged.
 - v1.3.3: CPU speed follows NextReg 0x07 again. Upstream NextNano turned every write to 0x07 into 28 MHz (only F8 on a USB keyboard could change it), so 48K games launched from the browser at 3.5 MHz, or a speed chosen in NextZXOS, still ran at 28 MHz: Manic Miner ran far too fast and its beeper music was wrong. Writes now set the speed as on a real Next (0 = 3.5, 1 = 7, 2 = 14, 3 = 28 MHz). F8 still steps through the speeds. Note that ULA memory contention is still off at 3.5 MHz, as in upstream NextNano, so 48K software runs very slightly fast.
+- v1.3.4: CPU speed key on the membrane keyboard. Hold the NMI button and press 8 to step the speed 3.5 -> 7 -> 14 -> 28 -> 3.5 MHz, as on a real Next and like F8 on a USB keyboard. From 28 MHz one press gives 3.5 MHz. NMI on its own now acts when the button is let go. New file `input/membrane/nmi_keys.vhd`.

@@ -216,6 +216,8 @@ architecture rtl of zxnext_top is
    signal kbd_fn                 : std_logic_vector(11 downto 1);
 
    signal membrane_index         : std_logic_vector(2 downto 0);
+   signal mem_rows               : std_logic_vector(7 downto 0);
+   signal nmi_f9, nmi_f8, nmi_hide : std_logic;
    signal membrane_stick_col     : std_logic_vector(6 downto 0);
 
    signal boot_active : std_logic := '1';  -- '1' po konfiguracji FPGA = power-on boot
@@ -391,7 +393,7 @@ end process;
       i_button1 => '0',
       i_button0 => '0',
 
-      o_membrane_rows   => kbd_rows_o,
+      o_membrane_rows   => mem_rows,
       o_membrane_ridx   => membrane_index,
       i_membrane_cols   => "11" & kbd_cols_i,
 
@@ -412,11 +414,25 @@ end process;
    );
 
    -- both keyboards at once: columns are active low, extended keys active high
-   zxn_key_col       <= mem_key_col and usb_key_col;
+   kbd_rows_o        <= mem_rows;
+   zxn_key_col       <= (mem_key_col and usb_key_col) when nmi_hide = '0' else usb_key_col;
    zxn_extended_keys <= mem_extended_keys or usb_extended_keys;
 
-   -- the NMI button works like F9 (NMI) on the USB keyboard
-   kbd_fn <= ps2_kbd_fn(11 downto 10) & (ps2_kbd_fn(9) or nmi_btn_i) & ps2_kbd_fn(8 downto 1);
+   -- the NMI button works like F9 (NMI) on the USB keyboard; held with 8 on
+   -- the membrane it works like F8 (CPU speed), as on a real Next
+   nmi_keys_mod : entity work.nmi_keys
+   port map (
+      i_CLK       => CLK_28,
+      i_CLK_EN    => CLK_28_MEMBRANE_EN,
+      i_reset     => reset,
+      i_nmi       => nmi_btn_i,
+      i_rows      => mem_rows,
+      i_cols      => kbd_cols_i,
+      o_f9        => nmi_f9,
+      o_f8        => nmi_f8,
+      o_hide_keys => nmi_hide
+   );
+   kbd_fn <= ps2_kbd_fn(11 downto 10) & (ps2_kbd_fn(9) or nmi_f9) & (ps2_kbd_fn(8) or nmi_f8) & ps2_kbd_fn(7 downto 1);
 
    -- membrane joystick
    -- membrane_stick_mod : entity work.membrane_stick
@@ -524,7 +540,7 @@ end process;
                   & kbd_fn(3) 
                   & "0" 
                   & kbd_fn(1),
-      i_SPKEY_BUTTONS     => kbd_fn(10) & kbd_fn(9),
+      i_SPKEY_BUTTONS     => kbd_fn(10) & (ps2_kbd_fn(9) or nmi_btn_i),   -- raw button state
 
       -- MEMBRANE KEYBOARD
       o_KBD_CANCEL        => zxn_cancel_extended_entries,
