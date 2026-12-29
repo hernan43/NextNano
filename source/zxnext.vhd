@@ -6204,10 +6204,11 @@ cd_bank7 <= sram_pre_bank7
             cpu_speed_set_enable <= '1';
          elsif nr_07_we = '1' then
 
-                          
-             if cpu_speed_set_enable = '1' then nr_07_cpu_speed <= "11"; end if;
-             
-            -- nr_07_cpu_speed <= nr_wr_dat(1 downto 0);
+            -- v1.3.3 (NextNano pico shield): honour the value written. Upstream
+            -- NextNano turned every write into 28 MHz, so 48K games launched at
+            -- 3.5 MHz (or a speed chosen in NextZXOS) still ran at 28 MHz.
+            -- if cpu_speed_set_enable = '1' then nr_07_cpu_speed <= "11"; end if;
+            nr_07_cpu_speed <= nr_wr_dat(1 downto 0);
 
             -- case nr_wr_dat(1 downto 0) is
             --    when "11" =>  nr_07_cpu_speed <= "11";
