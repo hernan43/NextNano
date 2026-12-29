@@ -572,13 +572,17 @@ always @(posedge clk_sys) begin
         joy_left <= 0;
     else 
     begin
-        // USB gamepad and the DB9 joystick together
+        // USB gamepad and the DB9 joystick together. The Next's order is
+        // MODE X Z Y START A C B U D L R: bit 4 (B) is the Kempston fire
+        // button and bit 5 (C) the second fire. v1.3.2: DB9 pin 6 now goes
+        // to B and pin 9 to C (v1.3.0/1 put pin 6 on A, which Kempston
+        // games don't see and the Next's menus treat as another button).
         joy_left <= {
             4'b0000,          // 
             joystick0[7],              // START
-            joystick0[4] | db9[4],     // A (Fire1)
-            joystick0[6],              // C (Fire3)
-            joystick0[5] | db9[5],     // B (Fire2)
+            joystick0[4],              // A
+            joystick0[6] | db9[5],     // C (fire 2: DB9 pin 9)
+            joystick0[5] | db9[4],     // B (fire 1: DB9 pin 6, Kempston fire)
             joystick0[3] | db9[3],     // UP
             joystick0[2] | db9[2],     // DOWN
             joystick0[1] | db9[1],     // LEFT
@@ -820,6 +824,17 @@ hdmi_framer_gowin hdmi_framer_inst (
     .o_rgb          (toHDMI_rgb)
 );
 
+// HDMI audio level: the mixer output is unsigned with a large DC offset and
+// was sent at x4, so HDMI sound was quiet. Centre it and apply x16.
+wire [15:0] hdmi_pcm_l, hdmi_pcm_r;
+audio_boost #(.GAIN_SHIFT(4)) audio_boost_inst (
+    .clk    (clk_sys),
+    .in_l   (zxn_audio_L),
+    .in_r   (zxn_audio_R),
+    .out_l  (hdmi_pcm_l),
+    .out_r  (hdmi_pcm_r)
+);
+
 // hdmi: TMDS encoder + audio packet generator (Alexey Spirkov)
 // RGB 3:3:3 expanded to 8:8:8 via pattern replication (as in original)
 hdmi #(
@@ -839,8 +854,8 @@ hdmi #(
     .I_576P_N           (1'b1),          // 0 = 50Hz (576p), 1 = 60Hz (480p)
 
     .I_AUDIO_ENABLE     (1'b1),
-    .I_AUDIO_PCM_L      ({zxn_audio_L, 2'b000}),  // 13-bit -> 16-bit signed
-    .I_AUDIO_PCM_R      ({zxn_audio_R, 2'b000}),
+    .I_AUDIO_PCM_L      (hdmi_pcm_l),   // v1.3.2: DC removed, +12 dB (audio_boost.v)
+    .I_AUDIO_PCM_R      (hdmi_pcm_r),
 
     .O_RED              (hdmi_red),
     .O_GREEN            (hdmi_green),
