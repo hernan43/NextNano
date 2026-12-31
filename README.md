@@ -1,5 +1,7 @@
 # NextNano — ZX Spectrum Next for the Tang Nano 20K FPGA board
 
+> **This is a fork.** The `pico-carrier` branch adds support for a Raspberry Pi Pico W as the companion, ESP8266-style Wi-Fi, a real time clock, tape input, a membrane keyboard, a DB9 joystick and other fixes. It is made for the [NextNanoCarrier](https://github.com/hernan43/NextNanoCarrier) board in a ZX Spectrum 48K case. See [PICO_CARRIER.md](PICO_CARRIER.md) for how to build it and what changed. `main` follows [upstream](https://github.com/RetroSilicon/NextNano).
+
 > **Version 1.0 — stable release. Source code available.**
 
 NextNano is a ZX Spectrum Next implementation for the Sipeed Tang Nano 20K (Gowin GW2AR-18) FPGA board.
